@@ -19,16 +19,16 @@ public class AiController : ControllerBase
 
     [Authorize]
     [HttpPost]
-    public async Task<ActionResult<ProductCriteriaModel>> GenerateTagsByProductDescription([FromBody] GenerateTagsModel description)
+    public async Task<ActionResult<ProductCriteriaModel>> GenerateTagsByProductDescription([FromBody] GenerateTagsModel description, CancellationToken cancellationToken)
     {
-        var criteriaModel = await _productQueryAiService.ParseProductDescriptionAsync(description.description);
+        var criteriaModel = await _productQueryAiService.ParseProductDescriptionAsync(description.description, cancellationToken);
         return Ok(criteriaModel);
     }
 
     [Authorize]
     [HttpGet("review/{channelId}")]
-    public async Task<ActionResult<string>> ChannelReview(string channelId)
+    public async Task<ActionResult<string>> ChannelReview(string channelId, CancellationToken cancellationToken)
     {
-        return await _productQueryAiService.AiChannelReviewAsync(channelId);
+        return await _productQueryAiService.AiChannelReviewAsync(channelId, cancellationToken);
     }
 }

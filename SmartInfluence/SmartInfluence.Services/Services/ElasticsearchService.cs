@@ -182,9 +182,9 @@ public class ElasticsearchService : IElasticsearchService
             .ToList();
     }
 
-    public async Task<object> GetById(string id)
+    public async Task<YouTubeBloggerDocument?> GetById(string id)
     {
-        var response = await _client.SearchAsync<object>(s => s
+        var response = await _client.SearchAsync<YouTubeBloggerDocument>(s => s
             .Index("youtube")
             .Size(1)
             .Query(q => q
@@ -195,8 +195,7 @@ public class ElasticsearchService : IElasticsearchService
             )
         );
 
-        var blogger = response.Documents.FirstOrDefault();
-        return blogger;
+        return response.Documents.FirstOrDefault();
     }
 
     private static IEnumerable<string> NormalizeTags(IEnumerable<string>? tags)

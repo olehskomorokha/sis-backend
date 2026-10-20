@@ -94,9 +94,9 @@ public class InfluencerService : IInfluencerService
     }
 
     public async Task<List<RecommendedChannelModel>> RecommendAsync(
-        InfluencerRecommendationFiltersModel filters)
+        InfluencerRecommendationFiltersModel filters, CancellationToken cancellationToken)
     {
-        var criteria = await _productQueryAiService.ParseProductDescriptionAsync(filters.Description);
+        var criteria = await _productQueryAiService.ParseProductDescriptionAsync(filters.Description, cancellationToken);
         var channels = await _elasticsearchService.RecommendBloggersAsync(criteria, filters);
 
         return channels;

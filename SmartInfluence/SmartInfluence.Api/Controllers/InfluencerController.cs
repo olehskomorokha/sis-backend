@@ -21,8 +21,7 @@ public class InfluencerController : ControllerBase
     [HttpGet("clientInfluencers/{clientId:int}")]
     public async Task<ActionResult<List<InfluencerResponseModel>>> GetByClientIdAsync(int clientId)
     {
-        var influencers = await _influencerService.GetByClientIdAsync(clientId);
-        return Ok(influencers);
+        return Ok(await _influencerService.GetByClientIdAsync(clientId));
     }
 
     [HttpGet]
@@ -34,46 +33,20 @@ public class InfluencerController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InfluencerResponseModel>> GetByIdAsync(int id)
     {
-        var influencer = await _influencerService.GetByIdAsync(id);
-        if (influencer == null)
-        {
-            return NotFound();
-        }
-
-        return Ok(influencer);
+        return Ok(await _influencerService.GetByIdAsync(id));
     }
 
     [Authorize]
     [HttpPost("recommendations")]
-    public async Task<ActionResult<ElasticInfluencerRecommendationResponseModel>> RecommendAsync(
-        [FromBody] InfluencerRecommendationFiltersModel request)
+    public async Task<ActionResult<ElasticInfluencerRecommendationResponseModel>> RecommendAsync([FromBody] InfluencerRecommendationFiltersModel request, CancellationToken cancellationToken)
     {
-        if (request == null || string.IsNullOrWhiteSpace(request.Description))
-        {
-            return BadRequest("Description is required.");
-        }
-
-        try
-        {
-            return Ok(await _influencerService.RecommendAsync(request));
-        }
-        catch (InvalidProductDescriptionException ex)
-        {
-            return BadRequest(new { code = ex.Code, message = ex.Message });
-        }
+        return Ok(await _influencerService.RecommendAsync(request, cancellationToken));
     }
 
     [Authorize]
     [HttpPost("add-influencer/{clientId}")]
-    public async Task<ActionResult<InfluencerResponseModel>> SaveRecommendedAsync(
-        [FromBody] RecommendedChannelModel request, int clientId)
+    public async Task<ActionResult<InfluencerResponseModel>> SaveRecommendedAsync([FromBody] RecommendedChannelModel request, int clientId)
     {
-        if (request == null || string.IsNullOrWhiteSpace(request.ChannelId) ||
-            string.IsNullOrWhiteSpace(request.ChannelName))
-        {
-            return BadRequest("ChannelId and ChannelName are required.");
-        }
-
         var influencer = await _influencerService.SaveRecommendedAsync(request, clientId);
         return CreatedAtAction("GetById", new { id = influencer.Id }, influencer);
     }

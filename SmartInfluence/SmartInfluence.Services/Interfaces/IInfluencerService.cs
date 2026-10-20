@@ -10,5 +10,5 @@ public interface IInfluencerService
     public Task<InfluencerResponseModel> SaveRecommendedAsync(RecommendedChannelModel model, int clientId);
 
     Task<List<RecommendedChannelModel>> RecommendAsync(
-        InfluencerRecommendationFiltersModel filters);
+        InfluencerRecommendationFiltersModel filters, CancellationToken cancellationToken);
 }

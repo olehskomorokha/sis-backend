@@ -22,13 +22,43 @@ public class ProductQueryAiService : IProductQueryAiService
         _elasticsearchService = elasticsearchService;
     }
 
-    public async Task<ProductCriteriaModel> ParseProductDescriptionAsync(string productDescription)
+    public async Task<ProductCriteriaModel> ParseProductDescriptionAsync(string productDescription, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(productDescription))
         {
             throw new InvalidProductDescriptionException("Product description is required.");
         }
-
+        
+        var schema = BinaryData.FromString(
+            """
+            {
+              "type": "object",
+              "properties": {
+                "channelTags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "videoTags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["channelTags", "videoTags"],
+              "additionalProperties": false
+            }
+            """);
+        var options = new ChatCompletionOptions
+        {
+            ResponseFormat = ChatResponseFormat.CreateJsonSchemaFormat(
+                jsonSchemaFormatName: "influencer_criteria",
+                jsonSchema: schema,
+                jsonSchemaIsStrict: true)
+        };
+        
         var client = new ChatClient(model: _model, apiKey: _apiKey);
 
         var messages = new List<ChatMessage>
@@ -59,9 +89,9 @@ public class ProductQueryAiService : IProductQueryAiService
             ),
             new UserChatMessage(productDescription)
         };
-        var completion = await client.CompleteChatAsync(messages);
+        var response = await client.CompleteChatAsync(messages, options, cancellationToken);
 
-        var json = completion.Value.Content[0].Text;
+        var json = response.Value.Content[0].Text;
 
         var criteria = JsonSerializer.Deserialize<ProductCriteriaModel>(
             json,
@@ -80,7 +110,7 @@ public class ProductQueryAiService : IProductQueryAiService
         return criteria;
     }
 
-    public async Task<string> AiChannelReviewAsync(string channelId)
+    public async Task<string> AiChannelReviewAsync(string channelId, CancellationToken cancellationToken = default)
     {
         var channel = await _elasticsearchService.GetById(channelId);
         if (channel == null)
@@ -116,8 +146,11 @@ public class ProductQueryAiService : IProductQueryAiService
             ),
             new UserChatMessage(channelJson)
         };
-
-        var completion = await client.CompleteChatAsync(messages);
+        var options = new ChatCompletionOptions
+        {
+            ResponseFormat = ChatResponseFormat.CreateTextFormat()
+        };
+        var completion = await client.CompleteChatAsync(messages, options, cancellationToken);
 
         return completion.Value.Content[0].Text;
     }
