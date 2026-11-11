@@ -40,6 +40,11 @@ public class ClientService : IClientService
     public async Task<ClientResponseModel> GetByIdAsync(int id)
     {
         var client = await _clientRepository.GetByIdAsync(id);
+        if (client == null)
+        {
+            throw new ArgumentNullException();
+        }
+        
         return ClientMapper.MapToResponseModel(client);
     }
 
